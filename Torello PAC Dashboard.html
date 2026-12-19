@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="it" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Torello — Dashboard PAC</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            surface: {
+              950: '#09090b',
+              900: '#101014',
+              850: '#16161d',
+              800: '#1e1e28',
+              700: '#2a2a38',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background-color: #09090b;
+      color: #f4f4f5;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    /* Custom sleek range slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      background: #27272a;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #3b82f6;
+      border: 2px solid #09090b;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+      box-shadow: 0 0 0 5px rgba(59, 130, 246, 0.35);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #3b82f6;
+      border: 2px solid #09090b;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
+      cursor: pointer;
+    }
+    /* Clean number inputs */
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type=number] {
+      -moz-appearance: textfield;
+    }
+    /* Responsive Desktop Grid: 65% Main Left / 35% Right Sidebar */
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1.5rem;
+    }
+    @media (min-width: 1024px) {
+      .dashboard-grid {
+        grid-template-columns: minmax(0, 65%) minmax(0, 35%);
+        align-items: start;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-surface-950 text-zinc-100 selection:bg-blue-500/30 selection:text-blue-200">
+  <!-- Main App Container -->
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+    <!-- HEADER -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-5 border-b border-zinc-800/80">
+      <div class="flex items-center gap-3.5">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500/20 via-purple-500/20 to-pink-500/20 border border-blue-500/30 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5 text-blue-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21.21 15.89A10 10 0 1 1 8 2.83" />
+            <path d="M22 12A10 10 0 0 0 12 2v10z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-white">Torello — Dashboard PAC</h1>
+          <p class="text-xs sm:text-sm text-zinc-400">Monitoraggio portafoglio, simulatore matematico e notizie di mercato</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <button id="resetDataBtn" type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-surface-850 hover:bg-zinc-800 border border-zinc-700/80 text-xs font-medium text-zinc-300 hover:text-white transition-colors cursor-pointer">
+          <svg class="w-3.5 h-3.5 text-zinc-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
+          </svg>
+          Ripristina dati iniziali
+        </button>
+      </div>
+    </header>
+
+    <!-- RESPONSIVE 65% / 35% DASHBOARD GRID -->
+    <div class="dashboard-grid">
+
+      <!-- ============================================================ -->
+      <!-- MAIN LEFT COLUMN (approx. 65% on desktop)                    -->
+      <!-- ============================================================ -->
+      <div class="space-y-6">
+
+        <!-- 1. PAC "TORELLO" CARD -->
+        <section class="rounded-2xl bg-surface-900 border border-zinc-800/80 p-5 sm:p-6 shadow-xl shadow-black/20">
+          <!-- Card Header + KPI Strip -->
+          <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pb-5 mb-5 border-b border-zinc-800/70">
+            <div>
+              <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-blue-500/10 border border-blue-500/25 text-[11px] font-semibold text-blue-400 mb-2">
+                <span class="w-1.5 h-1.5 rounded-full bg-blue-400"></span>
+                Portafoglio attivo
+              </div>
+              <h2 class="text-lg sm:text-xl font-bold text-white">PAC &ldquo;Torello&rdquo;</h2>
+              <p class="text-xs text-zinc-400 mt-0.5">Modifica i valori in Euro nella tabella per aggiornare grafico, pesi e simulatore.</p>
+            </div>
+
+            <div class="flex flex-wrap items-baseline gap-4 sm:gap-6">
+              <div>
+                <div class="text-[11px] font-medium uppercase tracking-wider text-zinc-500">Valore totale</div>
+                <div id="totalValueDisplay" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white tabular-nums">58,78 €</div>
+              </div>
+              <div>
+                <div class="text-[11px] font-medium uppercase tracking-wider text-zinc-500">Variazione</div>
+                <div class="flex items-baseline gap-1.5">
+                  <span id="variationValueDisplay" class="text-base sm:text-lg font-bold text-rose-400 tabular-nums">-1,22 €</span>
+                  <span id="variationPctDisplay" class="text-xs font-semibold text-rose-400/90 tabular-nums">(-2,03%)</span>
+                </div>
+              </div>
+              <div>
+                <div class="text-[11px] font-medium uppercase tracking-wider text-zinc-500">Fondi / Cash</div>
+                <div class="text-base sm:text-lg font-semibold text-zinc-300 tabular-nums">0,02 €</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Chart + Inline Editable Table -->
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+            <!-- Doughnut Chart -->
+            <div class="md:col-span-4 flex items-center justify-center">
+              <div class="relative w-full max-w-[230px] h-[230px]">
+                <canvas id="allocationChart"></canvas>
+                <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+                  <span class="text-[10px] font-semibold uppercase tracking-widest text-zinc-500">Investito</span>
+                  <span id="donutTotalText" class="text-lg font-bold text-white tabular-nums">58,78 €</span>
+                  <span class="text-[10px] text-zinc-500 mt-0.5">4 asset</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Inline Editable Asset Table -->
+            <div class="md:col-span-8 overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-zinc-800 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                    <th class="py-2 pr-3">Asset</th>
+                    <th class="py-2 px-2 text-right">Valore (€)</th>
+                    <th class="py-2 px-2 text-right">Reale / Target</th>
+                    <th class="py-2 pl-2 text-right">P/L rif.</th>
+                  </tr>
+                </thead>
+                <tbody id="assetsTableBody" class="divide-y divide-zinc-800/60 text-sm">
+                  <!-- Populated dynamically by JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. SIMULATORE ANDAMENTO PAC CARD -->
+        <section class="rounded-2xl bg-surface-900 border border-zinc-800/80 p-5 sm:p-6 shadow-xl shadow-black/20">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-5">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-white">Simulatore Andamento PAC</h2>
+              <p class="text-xs text-zinc-400">Proiezione basata sul valore iniziale del tuo PAC (<span id="simInitialCapText" class="text-zinc-200 font-semibold tabular-nums">58,78 €</span>) e interesse composto mensile.</p>
+            </div>
+            <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-surface-850 border border-zinc-700/80 text-[11px] font-medium text-zinc-300 self-start sm:self-auto">
+              Simulazione matematica
+            </span>
+          </div>
+
+          <!-- Parameter Controls (Sliders + Number Inputs) -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5 p-4 rounded-xl bg-surface-850/80 border border-zinc-800/80">
+            <!-- Versamento mensile -->
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <label for="monthlyPacSlider" class="text-xs font-medium text-zinc-300">Versamento mensile</label>
+                <div class="flex items-center gap-1">
+                  <input id="monthlyPacInput" type="number" min="10" max="10000" step="10" value="60"
+                    class="w-20 px-2 py-0.5 text-right text-xs font-bold bg-surface-950 border border-zinc-700 rounded-lg text-blue-400 focus:outline-none focus:border-blue-400 tabular-nums" />
+                  <span class="text-xs text-zinc-400">€</span>
+                </div>
+              </div>
+              <input id="monthlyPacSlider" type="range" min="10" max="10000" step="10" value="60" />
+              <div class="flex justify-between text-[10px] text-zinc-500">
+                <span>10 €</span>
+                <span>10.000 €</span>
+              </div>
+            </div>
+
+            <!-- Rendimento annuo ipotetico -->
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <label for="annualReturnSlider" class="text-xs font-medium text-zinc-300">Rendimento annuo</label>
+                <div class="flex items-center gap-1">
+                  <input id="annualReturnInput" type="number" min="1" max="15" step="0.5" value="7"
+                    class="w-14 px-2 py-0.5 text-right text-xs font-bold bg-surface-950 border border-zinc-700 rounded-lg text-purple-400 focus:outline-none focus:border-purple-400 tabular-nums" />
+                  <span class="text-xs text-zinc-400">%</span>
+                </div>
+              </div>
+              <input id="annualReturnSlider" type="range" min="1" max="15" step="0.5" value="7" />
+              <div class="flex justify-between text-[10px] text-zinc-500">
+                <span>1%</span>
+                <span>15%</span>
+              </div>
+            </div>
+
+            <!-- Orizzonte temporale -->
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <label for="horizonSlider" class="text-xs font-medium text-zinc-300">Orizzonte</label>
+                <div class="flex items-center gap-1">
+                  <input id="horizonInput" type="number" min="5" max="40" step="1" value="30"
+                    class="w-14 px-2 py-0.5 text-right text-xs font-bold bg-surface-950 border border-zinc-700 rounded-lg text-teal-400 focus:outline-none focus:border-teal-400 tabular-nums" />
+                  <span class="text-xs text-zinc-400">anni</span>
+                </div>
+              </div>
+              <input id="horizonSlider" type="range" min="5" max="40" step="1" value="30" />
+              <div class="flex justify-between text-[10px] text-zinc-500">
+                <span>5 anni</span>
+                <span id="targetYearLabel" class="text-zinc-400">Anno 2056</span>
+                <span>40 anni</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Compact Line Chart -->
+          <div class="relative w-full h-60 sm:h-64">
+            <canvas id="growthChart"></canvas>
+          </div>
+
+          <!-- Summary Stats below chart -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-5 pt-4 border-t border-zinc-800/70">
+            <div class="rounded-xl bg-surface-850/90 border border-zinc-800 p-3.5">
+              <div class="flex items-center gap-1.5 text-[11px] font-medium text-zinc-400 mb-1">
+                <span class="w-3 h-0.5 bg-zinc-400 inline-block"></span>
+                Totale Versato
+              </div>
+              <div id="metricInvested" class="text-lg font-bold text-zinc-100 tabular-nums">—</div>
+            </div>
+
+            <div class="rounded-xl bg-surface-850/90 border border-blue-500/25 p-3.5">
+              <div class="flex items-center gap-1.5 text-[11px] font-medium text-blue-400 mb-1">
+                <span class="w-2.5 h-2.5 rounded-full bg-blue-500 inline-block"></span>
+                Valore Finale Stimato
+              </div>
+              <div id="metricFinalValue" class="text-lg font-bold text-white tabular-nums">—</div>
+            </div>
+
+            <div class="rounded-xl bg-surface-850/90 border border-teal-500/25 p-3.5">
+              <div class="flex items-center gap-1.5 text-[11px] font-medium text-teal-400 mb-1">
+                <span class="w-2.5 h-2.5 rounded-full bg-teal-400 inline-block"></span>
+                Guadagno da Interesse Composto
+              </div>
+              <div id="metricCompoundGain" class="text-lg font-bold text-teal-300 tabular-nums">—</div>
+            </div>
+          </div>
+
+          <p class="mt-3 text-[11px] text-zinc-500 leading-relaxed">
+            Nota: questa è una simulazione matematica basata esclusivamente sui parametri inseriti (tasso di rendimento costante annuo capitalizzato mensilmente, al lordo di imposte e costi).
+          </p>
+        </section>
+
+        <!-- 3. ATTIVITÀ DI OGGI (COMPACT CHECKLIST) -->
+        <section class="rounded-2xl bg-surface-900 border border-zinc-800/80 p-5 sm:p-6 shadow-xl shadow-black/20">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-base font-bold text-white">Attività di oggi</h2>
+              <p id="checklistProgressText" class="text-xs text-zinc-400">0 di 3 completate</p>
+            </div>
+            <span id="checklistBadge" class="px-2.5 py-1 rounded-full bg-surface-850 border border-zinc-700/80 text-[11px] font-semibold text-zinc-300 tabular-nums">0%</span>
+          </div>
+
+          <!-- Progress bar -->
+          <div class="w-full h-1.5 bg-surface-850 rounded-full overflow-hidden mb-4">
+            <div id="checklistProgressBar" class="h-full bg-gradient-to-r from-blue-500 via-purple-500 to-teal-400 transition-all duration-300" style="width: 0%;"></div>
+          </div>
+
+          <!-- Tasks List -->
+          <ul id="checklistContainer" class="space-y-2 mb-4">
+            <!-- Populated dynamically by JS -->
+          </ul>
+
+          <!-- Add New Task Form -->
+          <form id="addTaskForm" class="flex items-center gap-2">
+            <input id="newTaskInput" type="text" placeholder="Aggiungi una nuova attività..."
+              class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-surface-850 border border-zinc-700/80 text-xs sm:text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-blue-400 transition-colors" />
+            <button type="submit"
+              class="px-4 py-2 rounded-xl bg-blue-500 hover:bg-blue-400 text-white font-semibold text-xs sm:text-sm transition-colors cursor-pointer shrink-0">
+              Aggiungi
+            </button>
+          </form>
+        </section>
+
+      </div>
+
+      <!-- ============================================================ -->
+      <!-- RIGHT SIDEBAR COLUMN (approx. 35% on desktop)                -->
+      <!-- ============================================================ -->
+      <aside class="space-y-4 lg:sticky lg:top-6">
+        <section class="rounded-2xl bg-surface-900 border border-zinc-800/80 p-5 sm:p-6 shadow-xl shadow-black/20">
+          <div class="flex items-center justify-between mb-4 pb-3 border-b border-zinc-800/80">
+            <div>
+              <h2 class="text-base font-bold text-white">Ultime Notizie sul tuo PAC</h2>
+              <p class="text-xs text-zinc-400 mt-0.5">Dicembre 2026 — contesto dei 4 asset</p>
+            </div>
+            <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-zinc-800 text-[10px] font-semibold text-zinc-300">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              Dic 2026
+            </span>
+          </div>
+
+          <div class="space-y-3.5">
+            <!-- News Card 1: iShares Core MSCI World (Blue) -->
+            <article class="rounded-xl bg-surface-850/90 border border-zinc-800 hover:border-blue-500/40 p-4 transition-colors">
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-blue-500 shrink-0"></span>
+                  <h3 class="text-xs sm:text-sm font-bold text-blue-400">iShares Core MSCI World</h3>
+                </div>
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-300 border border-blue-500/20">65%</span>
+              </div>
+              <p class="text-xs text-zinc-300 leading-relaxed">
+                NAV al 17 dicembre 2026 a <strong class="text-white">$137,06</strong> (<span class="text-emerald-400 font-medium">+5,12% YTD</span>), performance a 1 anno <span class="text-emerald-400 font-medium">+18,26%</span>. Forte esposizione USA e big tech: le oscillazioni delle mega-cap influenzano rapidamente l'indice.
+              </p>
+            </article>
+
+            <!-- News Card 2: iShares EUR Govt Bond 20+ (Purple) -->
+            <article class="rounded-xl bg-surface-850/90 border border-zinc-800 hover:border-purple-500/40 p-4 transition-colors">
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-purple-500 shrink-0"></span>
+                  <h3 class="text-xs sm:text-sm font-bold text-purple-400">iShares EUR Govt Bond 20+</h3>
+                </div>
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-300 border border-purple-500/20">20%</span>
+              </div>
+              <p class="text-xs text-zinc-300 leading-relaxed">
+                Rendimento medio a scadenza intorno al <strong class="text-white">4,39–4,40%</strong> e duration effettiva di <strong class="text-white">19,53 anni</strong>. Molto sensibile alle variazioni dei tassi d'interesse; delisting tecnico di una linea di trading a metà dicembre.
+              </p>
+            </article>
+
+            <!-- News Card 3: Oro (Physical Gold) (Cyan/Teal) -->
+            <article class="rounded-xl bg-surface-850/90 border border-zinc-800 hover:border-teal-400/40 p-4 transition-colors">
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-teal-400 shrink-0"></span>
+                  <h3 class="text-xs sm:text-sm font-bold text-teal-400">Oro (Physical Gold)</h3>
+                </div>
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-teal-500/10 text-teal-300 border border-teal-500/20">10%</span>
+              </div>
+              <p class="text-xs text-zinc-300 leading-relaxed">
+                Spot tra <strong class="text-white">$3.620 e $3.680/oz</strong> a metà dicembre, sotto pressione dopo il rialzo dei tassi Fed del 9 dicembre (<strong class="text-white">+25 pb a 4,00–4,25%</strong>) e la forza del dollaro.
+              </p>
+            </article>
+
+            <!-- News Card 4: Bitcoin ETF (Pink/Magenta) -->
+            <article class="rounded-xl bg-surface-850/90 border border-zinc-800 hover:border-pink-500/40 p-4 transition-colors">
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-pink-500 shrink-0"></span>
+                  <h3 class="text-xs sm:text-sm font-bold text-pink-400">Bitcoin ETF</h3>
+                </div>
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-pink-500/10 text-pink-300 border border-pink-500/20">5%</span>
+              </div>
+              <p class="text-xs text-zinc-300 leading-relaxed">
+                Deflussi netti rilevanti nel 2026 (<span class="text-rose-400 font-medium">-$7,1 mld annui</span>, oltre <span class="text-rose-400 font-medium">$1 mld usciti in 5 giorni</span> fino al 16 dicembre) con Bitcoin sceso sotto i <strong class="text-white">$43.000</strong> e volatilità elevata post-Fed.
+              </p>
+            </article>
+          </div>
+        </section>
+      </aside>
+
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="pt-4 pb-2 border-t border-zinc-800/60 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-zinc-500">
+      <span>Torello — Dashboard PAC • Tutti i dati modificati sono salvati nel tuo browser (<code class="text-zinc-400">localStorage</code>).</span>
+      <span>Strumento informativo e matematico — non costituisce consulenza finanziaria.</span>
+    </footer>
+  </div>
+
+  <!-- APPLICATION SCRIPT -->
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // 1. DEFAULT STATE & STORAGE
+      // ============================================================
+      const STORAGE_KEY_ASSETS = 'torello_pac_assets_v2';
+      const STORAGE_KEY_SETTINGS = 'torello_pac_settings_v2';
+      const STORAGE_KEY_TASKS = 'torello_pac_tasks_v2';
+
+      const DEFAULT_BASE_COST = 60.00; // Base di riferimento iniziale per -1,22 € (-2,03%)
+
+      const DEFAULT_ASSETS = [
+        {
+          id: 'msci',
+          name: 'iShares Core MSCI World',
+          shortName: 'MSCI World',
+          value: 38.15,
+          target: 65,
+          plEur: -0.27,
+          plPct: -0.70,
+          color: '#3b82f6' // blue-500
+        },
+        {
+          id: 'bond',
+          name: 'iShares EUR Govt Bond 20+',
+          shortName: 'EUR Govt Bond 20+',
+          value: 12.64,
+          target: 20,
+          plEur: 0.40,
+          plPct: 3.27,
+          color: '#a855f7' // purple-500
+        },
+        {
+          id: 'gold',
+          name: 'iShares Physical Gold EUR H.',
+          shortName: 'Physical Gold',
+          value: 5.84,
+          target: 10,
+          plEur: -0.60,
+          plPct: -9.32,
+          color: '#2dd4bf' // teal-400 / cyan
+        },
+        {
+          id: 'btc',
+          name: 'iShares Bitcoin (Acc)',
+          shortName: 'Bitcoin (Acc)',
+          value: 2.13,
+          target: 5,
+          plEur: -0.75,
+          plPct: -26.04,
+          color: '#ec4899' // pink-500 / magenta
+        }
+      ];
+
+      const DEFAULT_SETTINGS = {
+        monthlyPac: 60,
+        annualReturn: 7,
+        horizonYears: 30
+      };
+
+      const DEFAULT_TASKS = [
+        { id: 't1', text: 'Controllare i pesi del PAC Torello', done: false },
+        { id: 't2', text: 'Verificare il versamento mensile programmato', done: false },
+        { id: 't3', text: 'Esercizio rapido in Console DevTools', done: false }
+      ];
+
+      function loadJSON(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : structuredClone(fallback);
+        } catch (err) {
+          console.warn('Errore lettura localStorage:', err);
+          return structuredClone(fallback);
+        }
+      }
+
+      function saveJSON(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+        } catch (err) {
+          console.warn('Errore salvataggio localStorage:', err);
+        }
+      }
+
+      let assets = loadJSON(STORAGE_KEY_ASSETS, DEFAULT_ASSETS);
+      let settings = loadJSON(STORAGE_KEY_SETTINGS, DEFAULT_SETTINGS);
+      let tasks = loadJSON(STORAGE_KEY_TASKS, DEFAULT_TASKS);
+
+      let allocationChart = null;
+      let growthChart = null;
+
+      // Italian number formatters
+      const euroFmt = new Intl.NumberFormat('it-IT', {
+        style: 'currency',
+        currency: 'EUR',
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+      const euroIntFmt = new Intl.NumberFormat('it-IT', {
+        style: 'currency',
+        currency: 'EUR',
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0
+      });
+      const pctFmt = new Intl.NumberFormat('it-IT', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+
+      function formatEuro(num, decimals = 2) {
+        return decimals === 0 ? euroIntFmt.format(num) : euroFmt.format(num);
+      }
+
+      function getTotalValue() {
+        return assets.reduce((sum, a) => sum + (Number(a.value) || 0), 0);
+      }
+
+      // ============================================================
+      // 2. PORTFOLIO SUMMARY UI
+      // ============================================================
+      function updateSummaryDisplay() {
+        const total = getTotalValue();
+        const variation = total - DEFAULT_BASE_COST;
+        const variationPct = DEFAULT_BASE_COST > 0 ? (variation / DEFAULT_BASE_COST) * 100 : 0;
+
+        document.getElementById('totalValueDisplay').textContent = formatEuro(total);
+        document.getElementById('donutTotalText').textContent = formatEuro(total);
+        document.getElementById('simInitialCapText').textContent = formatEuro(total);
+
+        const varValEl = document.getElementById('variationValueDisplay');
+        const varPctEl = document.getElementById('variationPctDisplay');
+        const sign = variation > 0 ? '+' : '';
+
+        varValEl.textContent = `${sign}${formatEuro(variation)}`;
+        varPctEl.textContent = `(${sign}${pctFmt.format(variationPct)}%)`;
+
+        if (variation >= 0) {
+          varValEl.className = 'text-base sm:text-lg font-bold text-emerald-400 tabular-nums';
+          varPctEl.className = 'text-xs font-semibold text-emerald-400/90 tabular-nums';
+        } else {
+          varValEl.className = 'text-base sm:text-lg font-bold text-rose-400 tabular-nums';
+          varPctEl.className = 'text-xs font-semibold text-rose-400/90 tabular-nums';
+        }
+      }
+
+      // ============================================================
+      // 3. ALLOCATION TABLE & DOUGHNUT CHART
+      // ============================================================
+      function renderAssetsTable() {
+        const tbody = document.getElementById('assetsTableBody');
+        const total = getTotalValue();
+        tbody.innerHTML = '';
+
+        assets.forEach((asset, idx) => {
+          const val = Number(asset.value) || 0;
+          const actualPct = total > 0 ? (val / total) * 100 : 0;
+          const plSign = asset.plEur > 0 ? '+' : '';
+          const plColor = asset.plEur >= 0 ? 'text-emerald-400' : 'text-rose-400';
+
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-surface-850/60 transition-colors';
+          tr.innerHTML = `
+            <td class="py-3 pr-3">
+              <div class="flex items-center gap-2.5">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${asset.color}"></span>
+                <span class="font-medium text-zinc-100 text-xs sm:text-sm">${asset.name}</span>
+              </div>
+            </td>
+            <td class="py-3 px-2 text-right">
+              <input type="number" min="0" step="0.01" value="${val.toFixed(2)}" data-index="${idx}"
+                aria-label="Valore in Euro per ${asset.name}"
+                class="asset-value-input w-20 sm:w-24 px-2 py-1 text-right text-xs sm:text-sm font-semibold bg-surface-850 border border-zinc-700/80 rounded-lg text-white focus:outline-none focus:border-blue-400 tabular-nums transition-colors" />
+            </td>
+            <td class="py-3 px-2 text-right whitespace-nowrap tabular-nums">
+              <span class="font-semibold text-zinc-100 text-xs sm:text-sm">${pctFmt.format(actualPct)}%</span>
+              <span class="text-[11px] text-zinc-500"> / ${asset.target}%</span>
+            </td>
+            <td class="py-3 pl-2 text-right whitespace-nowrap text-[11px] sm:text-xs font-medium tabular-nums ${plColor}">
+              ${plSign}${formatEuro(asset.plEur)}<br />
+              <span class="opacity-85">(${plSign}${pctFmt.format(asset.plPct)}%)</span>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        tbody.querySelectorAll('.asset-value-input').forEach(input => {
+          input.addEventListener('input', (e) => {
+            const index = Number(e.target.dataset.index);
+            const parsed = parseFloat(e.target.value);
+            assets[index].value = Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+            saveJSON(STORAGE_KEY_ASSETS, assets);
+            updateSummaryDisplay();
+            updateTableWeightsOnly();
+            updateAllocationChart();
+            updateGrowthSimulation();
+          });
+        });
+      }
+
+      function updateTableWeightsOnly() {
+        const total = getTotalValue();
+        const rows = document.querySelectorAll('#assetsTableBody tr');
+        rows.forEach((row, idx) => {
+          const asset = assets[idx];
+          const val = Number(asset.value) || 0;
+          const actualPct = total > 0 ? (val / total) * 100 : 0;
+          const cells = row.querySelectorAll('td');
+          if (cells[2]) {
+            cells[2].innerHTML = `<span class="font-semibold text-zinc-100 text-xs sm:text-sm">${pctFmt.format(actualPct)}%</span><span class="text-[11px] text-zinc-500"> / ${asset.target}%</span>`;
+          }
+        });
+      }
+
+      function initAllocationChart() {
+        const ctx = document.getElementById('allocationChart').getContext('2d');
+        allocationChart = new Chart(ctx, {
+          type: 'doughnut',
+          data: {
+            labels: assets.map(a => a.shortName),
+            datasets: [
+              {
+                label: 'Peso Reale',
+                data: assets.map(a => a.value),
+                backgroundColor: assets.map(a => a.color),
+                borderColor: '#101014',
+                borderWidth: 3,
+                hoverOffset: 6
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '68%',
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: '#16161d',
+                borderColor: '#2a2a38',
+                borderWidth: 1,
+                titleColor: '#ffffff',
+                bodyColor: '#d4d4d8',
+                padding: 10,
+                callbacks: {
+                  label: function (context) {
+                    const val = context.parsed;
+                    const currentTotal = getTotalValue();
+                    const pct = currentTotal > 0 ? (val / currentTotal) * 100 : 0;
+                    return ` ${formatEuro(val)} (${pctFmt.format(pct)}%)`;
+                  }
+                }
+              }
+            }
+          }
+        });
+      }
+
+      function updateAllocationChart() {
+        if (!allocationChart) return;
+        allocationChart.data.datasets[0].data = assets.map(a => a.value);
+        allocationChart.update('none');
+      }
+
+      // ============================================================
+      // 4. PAC GROWTH SIMULATOR (COMPOUNDING LINE CHART)
+      // ============================================================
+      function computeCompounding(initial, monthly, years, annualRatePct) {
+        const monthlyRate = (annualRatePct / 100) / 12;
+        const estimated = [initial];
+        const invested = [initial];
+        let balance = initial;
+        let totalIn = initial;
+
+        for (let y = 1; y <= years; y++) {
+          for (let m = 0; m < 12; m++) {
+            balance = balance * (1 + monthlyRate) + monthly;
+            totalIn += monthly;
+          }
+          estimated.push(balance);
+          invested.push(totalIn);
+        }
+        return { estimated, invested };
+      }
+
+      function syncSettingsInputs() {
+        document.getElementById('monthlyPacSlider').value = settings.monthlyPac;
+        document.getElementById('monthlyPacInput').value = settings.monthlyPac;
+        document.getElementById('annualReturnSlider').value = settings.annualReturn;
+        document.getElementById('annualReturnInput').value = settings.annualReturn;
+        document.getElementById('horizonSlider').value = settings.horizonYears;
+        document.getElementById('horizonInput').value = settings.horizonYears;
+
+        const currentYear = new Date().getFullYear();
+        document.getElementById('targetYearLabel').textContent = `Anno ${currentYear + settings.horizonYears}`;
+      }
+
+      function updateGrowthSimulation() {
+        const initial = getTotalValue();
+        const monthly = Number(settings.monthlyPac) || 0;
+        const ratePct = Number(settings.annualReturn) || 0;
+        const years = Number(settings.horizonYears) || 5;
+        const currentYear = new Date().getFullYear();
+
+        const labels = Array.from({ length: years + 1 }, (_, i) => `${currentYear + i}`);
+        const { estimated, invested } = computeCompounding(initial, monthly, years, ratePct);
+
+        const endInvested = invested[invested.length - 1];
+        const endEstimated = estimated[estimated.length - 1];
+        const gain = endEstimated - endInvested;
+
+        document.getElementById('metricInvested').textContent = formatEuro(endInvested, 0);
+        document.getElementById('metricFinalValue').textContent = formatEuro(endEstimated, 0);
+        document.getElementById('metricCompoundGain').textContent = `${gain >= 0 ? '+' : ''}${formatEuro(gain, 0)}`;
+        document.getElementById('targetYearLabel').textContent = `Anno ${currentYear + years}`;
+
+        if (!growthChart) {
+          const ctx = document.getElementById('growthChart').getContext('2d');
+          growthChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+              labels,
+              datasets: [
+                {
+                  label: 'Valore stimato (interesse composto)',
+                  data: estimated,
+                  borderColor: '#3b82f6',
+                  backgroundColor: 'rgba(59, 130, 246, 0.12)',
+                  borderWidth: 2.5,
+                  pointRadius: 0,
+                  pointHoverRadius: 5,
+                  tension: 0.32,
+                  fill: true
+                },
+                {
+                  label: 'Capitale versato',
+                  data: invested,
+                  borderColor: '#71717a',
+                  borderDash: [6, 5],
+                  borderWidth: 2,
+                  pointRadius: 0,
+                  pointHoverRadius: 4,
+                  tension: 0,
+                  fill: false
+                }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              interaction: {
+                mode: 'index',
+                intersect: false
+              },
+              plugins: {
+                legend: {
+                  position: 'top',
+                  align: 'start',
+                  labels: {
+                    color: '#d4d4d8',
+                    boxWidth: 12,
+                    boxHeight: 12,
+                    usePointStyle: true,
+                    pointStyle: 'circle',
+                    font: { size: 11, family: 'Inter, sans-serif' }
+                  }
+                },
+                tooltip: {
+                  backgroundColor: '#16161d',
+                  borderColor: '#2a2a38',
+                  borderWidth: 1,
+                  titleColor: '#ffffff',
+                  bodyColor: '#d4d4d8',
+                  padding: 12,
+                  callbacks: {
+                    label: function (context) {
+                      return ` ${context.dataset.label}: ${formatEuro(context.parsed.y, 0)}`;
+                    }
+                  }
+                }
+              },
+              scales: {
+                x: {
+                  grid: { color: 'rgba(39, 39, 42, 0.45)', drawTicks: false },
+                  ticks: {
+                    color: '#a1a1aa',
+                    font: { size: 11 },
+                    maxTicksLimit: 8
+                  }
+                },
+                y: {
+                  grid: { color: 'rgba(39, 39, 42, 0.55)', drawTicks: false },
+                  ticks: {
+                    color: '#a1a1aa',
+                    font: { size: 11 },
+                    callback: function (value) {
+                      if (value >= 1000000) return `${(value / 1000000).toFixed(1)}M €`;
+                      if (value >= 1000) return `${Math.round(value / 1000)}k €`;
+                      return `${value} €`;
+                    }
+                  }
+                }
+              }
+            }
+          });
+        } else {
+          growthChart.data.labels = labels;
+          growthChart.data.datasets[0].data = estimated;
+          growthChart.data.datasets[1].data = invested;
+          growthChart.update('none');
+        }
+      }
+
+      // ============================================================
+      // 5. DAILY CHECKLIST (LOCALSTORAGE)
+      // ============================================================
+      function renderTasks() {
+        const container = document.getElementById('checklistContainer');
+        container.innerHTML = '';
+
+        const doneCount = tasks.filter(t => t.done).length;
+        const totalCount = tasks.length;
+        const pct = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
+
+        document.getElementById('checklistProgressText').textContent = `${doneCount} di ${totalCount} completate`;
+        document.getElementById('checklistBadge').textContent = `${pct}%`;
+        document.getElementById('checklistProgressBar').style.width = `${pct}%`;
+
+        if (tasks.length === 0) {
+          const empty = document.createElement('li');
+          empty.className = 'text-xs text-zinc-500 text-center py-4 border border-dashed border-zinc-800 rounded-xl';
+          empty.textContent = 'Nessuna attività per oggi. Aggiungine una qui sotto.';
+          container.appendChild(empty);
+          return;
+        }
+
+        tasks.forEach(task => {
+          const li = document.createElement('li');
+          li.className = 'group flex items-center justify-between gap-2.5 p-3 rounded-xl bg-surface-850/90 border border-zinc-800/80 hover:border-zinc-700 transition-colors';
+
+          const label = document.createElement('label');
+          label.className = 'flex items-center gap-3 flex-1 min-w-0 cursor-pointer';
+
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.checked = Boolean(task.done);
+          checkbox.className = 'w-4 h-4 rounded accent-blue-500 cursor-pointer shrink-0';
+          checkbox.addEventListener('change', () => {
+            task.done = checkbox.checked;
+            saveJSON(STORAGE_KEY_TASKS, tasks);
+            renderTasks();
+          });
+
+          const span = document.createElement('span');
+          span.className = `text-xs sm:text-sm transition-colors break-words ${task.done ? 'line-through text-zinc-500' : 'text-zinc-200'}`;
+          span.textContent = task.text;
+
+          label.appendChild(checkbox);
+          label.appendChild(span);
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.title = 'Elimina attività';
+          delBtn.className = 'text-zinc-500 hover:text-rose-400 p-1 rounded-lg opacity-70 sm:opacity-0 sm:group-hover:opacity-100 transition-all cursor-pointer shrink-0';
+          delBtn.innerHTML = `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>`;
+          delBtn.addEventListener('click', () => {
+            tasks = tasks.filter(t => t.id !== task.id);
+            saveJSON(STORAGE_KEY_TASKS, tasks);
+            renderTasks();
+          });
+
+          li.appendChild(label);
+          li.appendChild(delBtn);
+          container.appendChild(li);
+        });
+      }
+
+      // ============================================================
+      // 6. EVENT BINDINGS & INIT
+      // ============================================================
+      function bindControls() {
+        // Monthly PAC slider & input
+        const monthlySlider = document.getElementById('monthlyPacSlider');
+        const monthlyInput = document.getElementById('monthlyPacInput');
+        const updateMonthly = (val) => {
+          const clamped = Math.min(10000, Math.max(10, Number(val) || 10));
+          settings.monthlyPac = clamped;
+          monthlySlider.value = clamped;
+          monthlyInput.value = clamped;
+          saveJSON(STORAGE_KEY_SETTINGS, settings);
+          updateGrowthSimulation();
+        };
+        monthlySlider.addEventListener('input', (e) => updateMonthly(e.target.value));
+        monthlyInput.addEventListener('input', (e) => updateMonthly(e.target.value));
+
+        // Annual Return slider & input
+        const returnSlider = document.getElementById('annualReturnSlider');
+        const returnInput = document.getElementById('annualReturnInput');
+        const updateReturn = (val) => {
+          const clamped = Math.min(15, Math.max(1, Number(val) || 1));
+          settings.annualReturn = clamped;
+          returnSlider.value = clamped;
+          returnInput.value = clamped;
+          saveJSON(STORAGE_KEY_SETTINGS, settings);
+          updateGrowthSimulation();
+        };
+        returnSlider.addEventListener('input', (e) => updateReturn(e.target.value));
+        returnInput.addEventListener('input', (e) => updateReturn(e.target.value));
+
+        // Horizon slider & input
+        const horizonSlider = document.getElementById('horizonSlider');
+        const horizonInput = document.getElementById('horizonInput');
+        const updateHorizon = (val) => {
+          const clamped = Math.min(40, Math.max(5, Math.round(Number(val) || 5)));
+          settings.horizonYears = clamped;
+          horizonSlider.value = clamped;
+          horizonInput.value = clamped;
+          saveJSON(STORAGE_KEY_SETTINGS, settings);
+          updateGrowthSimulation();
+        };
+        horizonSlider.addEventListener('input', (e) => updateHorizon(e.target.value));
+        horizonInput.addEventListener('input', (e) => updateHorizon(e.target.value));
+
+        // Add task form
+        document.getElementById('addTaskForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const input = document.getElementById('newTaskInput');
+          const text = input.value.trim();
+          if (!text) return;
+          tasks.push({ id: `t_${Date.now()}`, text, done: false });
+          saveJSON(STORAGE_KEY_TASKS, tasks);
+          input.value = '';
+          renderTasks();
+        });
+
+        // Reset defaults
+        document.getElementById('resetDataBtn').addEventListener('click', () => {
+          assets = structuredClone(DEFAULT_ASSETS);
+          settings = structuredClone(DEFAULT_SETTINGS);
+          tasks = structuredClone(DEFAULT_TASKS);
+          saveJSON(STORAGE_KEY_ASSETS, assets);
+          saveJSON(STORAGE_KEY_SETTINGS, settings);
+          saveJSON(STORAGE_KEY_TASKS, tasks);
+          syncSettingsInputs();
+          updateSummaryDisplay();
+          renderAssetsTable();
+          updateAllocationChart();
+          updateGrowthSimulation();
+          renderTasks();
+        });
+      }
+
+      window.addEventListener('DOMContentLoaded', () => {
+        syncSettingsInputs();
+        updateSummaryDisplay();
+        renderAssetsTable();
+        initAllocationChart();
+        updateGrowthSimulation();
+        renderTasks();
+        bindControls();
+      });
+    })();
+  </script>
+</body>
+</html>
